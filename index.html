@@ -203,6 +203,48 @@
       }
     </style>
 
+    <style id="guide-layout">
+      #guide {
+        max-width: 940px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      #guide a,
+      #guide summary:hover {
+        color: #007968;
+      }
+      .topics details {
+        border-top: 1px solid #e1e8ee;
+        margin: 0;
+      }
+      .topics summary {
+        padding: 10px 0;
+        width: 100%;
+        font-size: 14px;
+      }
+      .topics dl {
+        display: grid;
+        grid-template-columns: minmax(150px, 25%) 1fr;
+        gap: 12px 16px;
+        margin: 6px 0 20px;
+      }
+      .topics dd {
+        margin: 0;
+      }
+      .topics code {
+        white-space: pre-wrap;
+        color: #154b51;
+      }
+      @media (max-width: 650px) {
+        .topics dl {
+          display: block;
+        }
+        .topics dd {
+          margin: 4px 0 14px;
+        }
+      }
+    </style>
+
     <style id="text-panels">
       .grid {
         display: grid;
@@ -367,41 +409,277 @@
           <span id="status" role="status">Ready</span>
           <button class="push" id="example">Try example</button>
         </footer>
-        <details>
-          <summary>Regex & replacement guide</summary>
-          Toggle
-          <code>.*</code>
-          for regex or plain text. Use JavaScript patterns without enclosing slashes.
-          <code>g</code>
-          replaces all,
-          <code>i</code>
-          ignores case,
-          <code>m</code>
-          makes ^ and $ match line boundaries,
-          <code>s</code>
-          lets dots match newlines.
-          <br />
-          Find
-          <code>\d+</code>
-          for digits,
-          <code>\s+</code>
-          for whitespace, or
-          <code>^ +</code>
-          with m to remove leading spaces.
-          <br />
-          In regex mode use
-          <code>$1</code>
-          for the first capture group,
-          <code>$&amp;</code>
-          for the match,
-          <code>$$</code>
-          for a dollar,
-          <code>\n</code>
-          for newline,
-          <code>\t</code>
-          for tab, and
-          <code>\\</code>
-          for backslash. Plain text mode treats replacements literally.
+        <details id="guide">
+          <summary>Regex &amp; replacement guide</summary>
+          <p>
+            Paste text into
+            <b>Original</b>
+            . Enter a pattern in
+            <b>Find</b>
+            without enclosing slashes, then type a replacement. Check
+            <b>Result</b>
+            and choose
+            <b>Copy result</b>
+            . To make another pass, choose
+            <b>Use as input</b>
+            .
+            <b>Undo</b>
+            restores the previous input and expressions.
+          </p>
+          <div class="topics">
+            <details>
+              <summary>Modes and flags</summary>
+              <dl>
+                <dt><code>.*</code></dt>
+                <dd>
+                  Turn on for JavaScript regex. Turn off to find and replace literal text, including
+                  dollar signs and backslashes. Plain text still respects g and i.
+                </dd>
+                <dt><code>g</code></dt>
+                <dd>Replace every non-overlapping match. Turn off to change only the first.</dd>
+                <dt><code>i</code></dt>
+                <dd>Ignore case. cat also finds Cat and CAT.</dd>
+                <dt><code>m</code></dt>
+                <dd>
+                  Let ^ and $ match the start and end of each line. Use ^[ \t]+ to find indentation.
+                </dd>
+                <dt><code>s</code></dt>
+                <dd>
+                  Let the dot match line breaks too. Use start.*?end to span lines up to the first
+                  end.
+                </dd>
+                <dt><code>Other flags</code></dt>
+                <dd>
+                  Use the buttons above. Flags d, u, v and y are unavailable. Unicode property
+                  escapes such as \p{L} and Unicode set operations are unsupported. Without Unicode
+                  mode, a dot can match half an emoji.
+                </dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Characters and sets</summary>
+              <dl>
+                <dt><code>.</code></dt>
+                <dd>Any one UTF-16 code unit except a line break, unless s is on.</dd>
+                <dt><code>[abc] [a-z]</code></dt>
+                <dd>
+                  One listed character or one character in a range. [A-Za-z0-9_] matches one ASCII
+                  letter, digit or underscore.
+                </dd>
+                <dt><code>[^abc]</code></dt>
+                <dd>
+                  One character outside the set. [^,]+ reads up to a comma and can cross lines.
+                </dd>
+                <dt><code>[.\-]</code></dt>
+                <dd>
+                  A dot or hyphen. Inside a set, dot is literal. Escape a literal hyphen, closing
+                  bracket or backslash with a backslash.
+                </dd>
+                <dt><code>\d \D</code></dt>
+                <dd>One digit from 0 to 9, or one non-digit.</dd>
+                <dt><code>\w \W</code></dt>
+                <dd>One ASCII letter, digit or underscore, or one character outside that set.</dd>
+                <dt><code>\s \S</code></dt>
+                <dd>
+                  One whitespace character, including line breaks, or one non-whitespace character.
+                  Use [ \t] for a space or tab only.
+                </dd>
+                <dt><code>[\s\S]</code></dt>
+                <dd>Any one code unit, including line breaks, even with s off.</dd>
+                <dt><code>\. \+ \\</code></dt>
+                <dd>
+                  Escape a special character to match it literally. Outside sets these include . * +
+                  ? ^ $ { } ( ) | [ ] and backslash. A forward slash needs no escape here.
+                </dd>
+                <dt><code>\n \r \t</code></dt>
+                <dd>
+                  Line feed, carriage return and tab. Pasted line endings normally become line
+                  feeds.
+                </dd>
+                <dt><code>\f \v \0 \cA</code></dt>
+                <dd>
+                  Form feed, vertical tab, NUL (when no digit follows), and Control-A. Use A through
+                  Z for control letters.
+                </dd>
+                <dt><code>\x41 \u0041</code></dt>
+                <dd>Match A by hexadecimal value. Use two digits after x or four after u.</dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Repetition and alternatives</summary>
+              <dl>
+                <dt><code>x* x+ x?</code></dt>
+                <dd>
+                  Match x zero or more times, one or more times, or optionally once. colou?r matches
+                  color and colour.
+                </dd>
+                <dt><code>x{3} x{2,} x{2,4}</code></dt>
+                <dd>
+                  Exactly three, at least two, or two through four repetitions. Use (?:ab){2} to
+                  match abab.
+                </dd>
+                <dt><code>*? +? ?? {2,4}?</code></dt>
+                <dd>
+                  Repetition normally takes as much as possible. Append ? to take as little as
+                  possible while still matching. In &lt;a&gt;&lt;b&gt;, &lt;.*?&gt; first matches
+                  &lt;a&gt;, while &lt;.*&gt; takes both.
+                </dd>
+                <dt><code>cat|dog</code></dt>
+                <dd>
+                  Try alternatives from left to right. cat|cats matches cat first in cats. Use
+                  (?:cat|dog)s? to apply a suffix to either choice.
+                </dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Positions and lookarounds</summary>
+              <dl>
+                <dt><code>^ $</code></dt>
+                <dd>
+                  Start and end of the input, or of each line with m on. ^\d+$ checks a whole string
+                  of digits with m off.
+                </dd>
+                <dt><code>\b \B</code></dt>
+                <dd>
+                  A boundary between word and non-word characters, or a position without that
+                  boundary. \bcat\b skips scatter. Inside a set, [\b] matches backspace.
+                </dd>
+                <dt><code>(?=...) (?!...)</code></dt>
+                <dd>
+                  Require or exclude what follows without consuming it. \d+(?=kg) finds 12 in 12kg.
+                  foo(?!bar) skips foo in foobar.
+                </dd>
+                <dt><code>(?&lt;=...) (?&lt;!...)</code></dt>
+                <dd>
+                  Require or exclude what comes before. (?&lt;=ID:)\d+ finds 42 in ID:42.
+                  (?&lt;!@)example skips @example.
+                </dd>
+                <dt><code>Empty matches</code></dt>
+                <dd>
+                  Assertions match positions. They count but have no width to highlight. Replace ^
+                  with &gt; and enable g and m to prefix every line.
+                </dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Groups and references in Find</summary>
+              <dl>
+                <dt><code>(...)</code></dt>
+                <dd>
+                  Capture text. Groups are numbered by opening parenthesis from left to right,
+                  starting at 1. A repeated group keeps its last capture.
+                </dd>
+                <dt><code>(?:...)</code></dt>
+                <dd>Group without assigning a number. Useful for alternatives and repetition.</dd>
+                <dt><code>(?&lt;name&gt;...)</code></dt>
+                <dd>
+                  Give a capture a name. It also has a number. Use (?&lt;year&gt;\d{4}) to capture a
+                  four-digit year.
+                </dd>
+                <dt><code>\1 \2 \k&lt;name&gt;</code></dt>
+                <dd>
+                  Match the same text again in Find. For example, \b(\w+)\s+\1\b finds repeated
+                  words like go go. In Replace, use $1 instead.
+                </dd>
+                <dt><code>(?i:...) (?-i:...)</code></dt>
+                <dd>
+                  In browsers supporting inline modifiers, enable or disable i, m or s within a
+                  group. (?i:cat)dog allows CATdog with i off.
+                </dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Replacement reference</summary>
+              <dl>
+                <dt><code>$&amp;</code></dt>
+                <dd>Insert the full match. Replace \d+ with [$&amp;] to turn A12 into A[12].</dd>
+                <dt><code>$1 … $99</code></dt>
+                <dd>
+                  Insert a numbered capture. With (\w+), (\w+), use $2 $1 to swap names. $0 is
+                  literal. If group 12 is missing but group 1 exists, $12 inserts group 1 followed
+                  by 2.
+                </dd>
+                <dt><code>$&lt;name&gt;</code></dt>
+                <dd>
+                  Insert a named capture. Use $&lt;year&gt; with the year group above. A missing
+                  name becomes empty if the pattern has named groups. Otherwise this syntax stays
+                  literal.
+                </dd>
+                <dt><code>Unmatched groups</code></dt>
+                <dd>
+                  A defined group that did not participate inserts an empty string. A missing
+                  numbered reference such as $3 stays literal when only two groups exist.
+                </dd>
+                <dt><code>$$</code></dt>
+                <dd>Insert a single dollar sign. Use $$1 to print the literal text $1.</dd>
+                <dt><code>$` $'</code></dt>
+                <dd>
+                  Insert everything before or after the match in the original input. The surrounding
+                  text also stays in place. Replacing b in abc with $' gives acc. With g these can
+                  produce very large results.
+                </dd>
+                <dt><code>\n \t \r \\</code></dt>
+                <dd>
+                  This app expands these to a line feed, tab, carriage return and literal backslash
+                  before applying dollar references. Use \\n to print a backslash followed by n.
+                  Other escapes such as \d stay literal in Replace.
+                </dd>
+                <dt><code>Empty replacement</code></dt>
+                <dd>Delete matched text. An empty Find leaves the input unchanged.</dd>
+              </dl>
+            </details>
+            <details>
+              <summary>Examples to try</summary>
+              <dl>
+                <dt><code>Reorder a date</code></dt>
+                <dd>
+                  Find <code>(\d{4})-(\d{2})-(\d{2})</code> and replace with <code>$3/$2/$1</code>. 2026-12-31 becomes
+                  31/12/2026.
+                </dd>
+                <dt><code>Remove duplicate words</code></dt>
+                <dd>Find <code>\b(\w+)\s+\1\b</code> and replace with <code>$1</code>. Enable i to turn Go go into Go.</dd>
+                <dt><code>Trim each line</code></dt>
+                <dd>
+                  Find <code>^[ \t]+|[ \t]+$</code> and leave Replace empty. Turn on g and m to remove spaces and
+                  tabs from both ends.
+                </dd>
+                <dt><code>Split a list</code></dt>
+                <dd>
+                  Find <code>,[ \t]*</code> and replace with <code>\n</code>. With g on, red, blue, green becomes three lines.
+                  This simple pattern also splits commas inside quotes.
+                </dd>
+                <dt><code>Mask an ID</code></dt>
+                <dd>
+                  Find <code>(?&lt;prefix&gt;ID-)\d+</code> and replace with <code>$&lt;prefix&gt;***</code>. ID-123 becomes
+                  ID-***.
+                </dd>
+                <dt><code>Keep a literal price</code></dt>
+                <dd>Find <code>USD (\d+)</code> and replace with <code>$$$1</code>. USD 25 becomes $25.</dd>
+              </dl>
+            </details>
+          </div>
+          <p>
+            Only the first 3,000 nonempty matches are highlighted. The result includes all
+            replacements. If a search times out, try a more specific pattern or a shorter sample.
+          </p>
+          <p>
+            Further reading on MDN ·
+            <a
+              href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              JavaScript regex syntax
+            </a>
+            ·
+            <a
+              href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Replacement patterns
+            </a>
+          </p>
         </details>
       </section>
       <div class="grid" id="text-editors">
