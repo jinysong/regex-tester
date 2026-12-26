@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Textshift • Local find & replace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#192c40;font:15px system-ui,sans-serif}
+header{background:#13263b;color:white}
+nav,main{width:min(94%,1500px);margin:auto}
+nav,.row,footer{display:flex;align-items:center;gap:10px}
+nav{height:68px;font-size:21px;font-weight:700;letter-spacing:-.6px}
+.logo{background:#65e2c3;color:#13263b;border-radius:9px;padding:5px 7px;font: bold 20px monospace}
+small{font:13px system-ui;letter-spacing:0;color:#56697c}
+nav small{margin-left:auto;color:#c6d6e4}
+main{padding:24px 0;display:flex;flex-direction:column;gap:18px;min-height:calc(100vh - 68px)}
+section,article{background:white;border:1px solid #d6dfe7;border-radius:13px;box-shadow:0 2px 4px #182c4206}
+section{padding:18px 20px}
+.line{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:10px}
+.line+.line{margin-top:12px}
+label,strong{font-weight:620}
+.field{background:#f7f9fc;border:1px solid #ccd7e2;border-radius:8px;padding:5px 9px;min-height:46px}
+.field:focus-within,article:focus-within{border-color:#078674;box-shadow:0 0 0 3px #07867418}
+input,textarea,pre{font:15px/1.65 ui-monospace,Menlo,monospace;color:#183148;background:transparent;outline:none;border:0;margin:0}
+input{min-width:0;flex:1;width:100%}
+button,summary{font:600 13px system-ui;cursor:pointer;color:#40566b}
+button{border:1px solid #d4dfe8;border-radius:7px;background:white;padding:7px 12px}
+button:hover,summary:hover{color:#006858;background:#edf9f7}
+button[aria-pressed]{padding:5px 9px;font-family:monospace;font-size:15px}
+button[aria-pressed=true]{background:#d3f6ee;color:#006553;border-color:#85d7c5}
+#copy{background:#007968;color:white;border-color:#007968}
+#copy:hover{background:#005f52}
+button:disabled{opacity:.5;cursor:default}
+.push{margin-left:auto}
+.flags{gap:4px}
+footer{margin-top:15px;flex-wrap:wrap}
+#status{color:#007463;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+#status.error{color:#b32837}
+details{margin-top:12px;font-size:14px;line-height:1.8;color:#43596c}
+summary{width:fit-content}
+code{background:#eef2f7;padding:2px 5px;border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;flex:1}
+article{display:flex;flex-direction:column;overflow:hidden}
+.bar{padding:13px 16px;border-bottom:1px solid #e1e8ee;min-height:62px;flex-wrap:wrap}
+textarea,pre{display:block;resize:none;padding:18px;width:100%;height:100%;position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.editor{position:relative;flex:1;min-height:300px}
+#marks{color:transparent;pointer-events:none}
+mark{background:#ffdf89;color:transparent;border-radius:2px}
+#result:empty:before{content:"Your edited text will appear here";color:#778390}
+.count{border-top:1px solid #e1e8ee;padding:10px 16px}
+@media(max-width:780px){.grid,.line{grid-template-columns:1fr}.field{gap:4px}section{padding:12px}.bar{gap:6px}button{padding:6px 8px}nav small{font-size:11px}}
+</style>
+<header><nav><span class="logo">.*</span>Textshift <small>● &nbsp; Local only · Works offline</small></nav></header>
+<main>
+<section>
+<div class="line"><label for="find">Find</label><div class="field row">
+<input id="find" placeholder="Enter a regular expression" spellcheck="false" autocomplete="off" autocapitalize="off">
+<div class="row flags">
+<button id="regex" aria-pressed="true" title="Regular expression" aria-label="Regular expression">.*</button>
+<button data-flag="g" aria-pressed="true" title="Replace all matches" aria-label="Global">g</button>
+<button data-flag="i" aria-pressed="false" title="Ignore case" aria-label="Ignore case">i</button>
+<button data-flag="m" aria-pressed="false" title="Multiline anchors" aria-label="Multiline">m</button>
+<button data-flag="s" aria-pressed="false" title="Dot matches newlines" aria-label="Dot all">s</button>
+</div></div></div>
+<div class="line"><label for="replace">Replace</label><div class="field row"><input id="replace" placeholder="Leave blank to delete matches" spellcheck="false" autocomplete="off" autocapitalize="off"></div></div>
+<footer><span id="status" role="status">Ready</span><button class="push" id="example">Try example</button></footer>
+<details><summary>Regex & replacement guide</summary>
+Toggle <code>.*</code> for regex or plain text. Use JavaScript patterns without enclosing slashes. <code>g</code> replaces all, <code>i</code> ignores case, <code>m</code> makes ^ and $ match line boundaries, <code>s</code> lets dots match newlines.<br>
+Find <code>\d+</code> for digits, <code>\s+</code> for whitespace, or <code>^ +</code> with m to remove leading spaces.<br>
+In regex mode use <code>$1</code> for the first capture group, <code>$&amp;</code> for the match, <code>$$</code> for a dollar, <code>\n</code> for newline, <code>\t</code> for tab, and <code>\\</code> for backslash. Plain text mode treats replacements literally.
+</details>
+</section>
+<div class="grid">
+<article><div class="bar row"><strong>Original</strong><button class="push" id="undo" disabled>Undo</button><button id="clear">Clear</button><button id="paste">Paste</button></div>
+<div class="editor"><pre id="marks" aria-hidden="true"></pre><textarea id="source" aria-label="Original text" placeholder="Paste or type your text here…" spellcheck="false" autocapitalize="off"></textarea></div>
+<small class="count" id="before"></small></article>
+<article><div class="bar row"><strong>Result</strong><button class="push" id="apply" disabled>Use as input</button><button id="copy" disabled>Copy result</button></div>
+<div class="editor"><pre id="result" tabindex="0" aria-label="Result"></pre></div>
+<small class="count" id="after"></small></article>
+</div>
+</main>
+<script>
+function processText(){
+ onmessage=({data:[text,pattern,replacement,flags,regex]})=>{
+  try{
+   if(!pattern)return postMessage([text,[],0])
+   if(!regex)pattern=pattern.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+   const re=new RegExp(pattern,flags), spans=[]
+   let n=0,m
+   while((m=re.exec(text))){
+    n++
+    if(m[0] && spans.length<3000)spans.push([m.index,m.index+m[0].length])
+    if(!re.global)break
+    if(!m[0])re.lastIndex++
+   }
+   const sub=regex?replacement.replace(/\\([ntr\\])/g,(_,c)=>({n:'\n',t:'\t',r:'\r','\\':'\\'})[c]??_):()=>replacement
+   postMessage([text.replace(re,sub),spans,n])
+  }catch(e){postMessage(['',[],0,e.message])}
+ }
+}
+const $=id=>document.getElementById(id),source=$('source'),result=$('result'),marks=$('marks')
+const url=URL.createObjectURL(new Blob(['('+processText+')()'],{type:'text/javascript'}))
+const active=b=>b.getAttribute('aria-pressed')==='true'
+const count=t=>t.length.toLocaleString()+' characters · '+(t?t.split('\n').length.toLocaleString():0)+' lines'
+let worker,timer,historyStack=[]
+function status(msg,error=false){$('status').textContent=msg;$('status').classList.toggle('error',error)}
+function sync(){marks.scrollTop=source.scrollTop;marks.scrollLeft=source.scrollLeft}
+source.onscroll=sync
+function refresh(){
+ clearTimeout(timer);worker?.terminate()
+ const t=source.value
+ $('before').textContent=count(t)
+ $('example').disabled=!!(t||$('find').value||$('replace').value)
+ $('copy').disabled=$('apply').disabled=true
+ marks.replaceChildren();result.textContent='';$('after').textContent=''
+ status('Updating…')
+ timer=setTimeout(()=>{
+ const w=worker=new Worker(url)
+ function finish([out,spans,n,error]){
+  if(w!==worker)return
+  clearTimeout(timer);w.terminate();worker=null
+  if(error)return status(error,true)
+  result.textContent=out;$('after').textContent=count(out)
+  $('copy').disabled=!out;$('apply').disabled=t===out
+  status($('find').value?n.toLocaleString()+(n===1?' match':' matches')+(spans.length===3000?' · Highlighting limited to 3,000':''):'Ready')
+  if(!spans.length)return
+  let p=0
+  const frag=document.createDocumentFragment()
+  for(const [a,b] of spans){
+   const mark=document.createElement('mark');mark.textContent=t.slice(a,b)
+   frag.append(t.slice(p,a),mark);p=b
+  }
+  frag.append(t.slice(p),'\u200b');marks.append(frag);sync()
+ }
+ w.onmessage=e=>finish(e.data)
+ w.onerror=()=>finish([null,null,null,'Could not run the expression.'])
+ timer=setTimeout(()=>finish([null,null,null,'Search timed out. Try a simpler pattern.']),2500)
+ w.postMessage([t,$('find').value,$('replace').value,Array.from(document.querySelectorAll('[data-flag]')).filter(active).map(b=>b.dataset.flag).join(''),active($('regex'))])
+ },80)
+}
+document.querySelectorAll('input,textarea').forEach(el=>el.oninput=refresh)
+document.querySelectorAll('[aria-pressed]').forEach(b=>b.onclick=()=>{
+ b.setAttribute('aria-pressed',!active(b))
+ $('find').placeholder=active($('regex'))?'Enter a regular expression':'Enter plain text'
+ refresh()
+})
+function change(t,f=$('find').value,r=$('replace').value,save=true){
+ if(save)historyStack.push([source.value,$('find').value,$('replace').value])
+ if(historyStack.length>10)historyStack.shift()
+ $('undo').disabled=!historyStack.length
+ source.value=t;$('find').value=f;$('replace').value=r;refresh()
+}
+$('undo').onclick=()=>change(...historyStack.pop(),false)
+$('clear').onclick=()=>change('')
+$('apply').onclick=()=>change(result.textContent,'','')
+$('example').onclick=()=>{
+ $('regex').setAttribute('aria-pressed',true)
+ document.querySelector('[data-flag=g]').setAttribute('aria-pressed',true)
+ $('find').placeholder='Enter a regular expression'
+ change('Rivera, Ana\nPark, Min\nJones, Sam','(\\w+), (\\w+)','$2 $1')
+}
+$('paste').onclick=async()=>{
+ try{const t=await navigator.clipboard.readText();if(t)change(t)}
+ catch{source.focus();source.select();status('Press ⌘V or Ctrl+V to paste.')}
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(result.textContent)}
+ catch{
+ const range=document.createRange(),s=getSelection()
+ range.selectNodeContents(result);s.removeAllRanges();s.addRange(range)
+ if(!document.execCommand('copy'))return status('Press ⌘C or Ctrl+C to copy.')
+ }
+ $('copy').textContent='Copied!'
+ setTimeout(()=>$('copy').textContent='Copy result',1400)
+}
+refresh()
+</script>
+</html>
